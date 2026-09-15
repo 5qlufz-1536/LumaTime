@@ -9,10 +9,8 @@ import net.minecraft.client.KeyMapping.Category;
 import net.minecraft.resources.Identifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -43,52 +41,52 @@ public class LumaTime implements ModInitializer {
 		loadConfig();
 
 		Category bindCategory = Category.register(Identifier.fromNamespaceAndPath("lumatime", "lumatime"));
-		menuBind = new KeyMapping("key.lumatime.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN,
+		menuBind = new KeyMapping("key.lumatime.menu", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(),
 				bindCategory);
 		KeyMappingHelper.registerKeyMapping(menuBind);
 
-		KeyMapping toggleBind = new KeyMapping("key.lumatime.toggle", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN,
+		KeyMapping toggleBind = new KeyMapping("key.lumatime.toggle", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(),
 				bindCategory);
 		KeyMappingHelper.registerKeyMapping(toggleBind);
 
-		KeyMapping toggleWeatherBind = new KeyMapping("key.lumatime.toggleWeather", InputConstants.Type.KEYSYM,
-				GLFW.GLFW_KEY_UNKNOWN, bindCategory);
+		KeyMapping toggleWeatherBind = new KeyMapping("key.lumatime.toggleWeather", InputConstants.Type.KEYBOARD,
+                InputConstants.UNKNOWN.getValue(), bindCategory);
 		KeyMappingHelper.registerKeyMapping(toggleWeatherBind);
 
-		KeyMapping toggleRainBind = new KeyMapping("key.lumatime.toggleRain", InputConstants.Type.KEYSYM,
-				GLFW.GLFW_KEY_UNKNOWN, bindCategory);
+		KeyMapping toggleRainBind = new KeyMapping("key.lumatime.toggleRain", InputConstants.Type.KEYBOARD,
+				InputConstants.UNKNOWN.getValue(), bindCategory);
 		KeyMappingHelper.registerKeyMapping(toggleRainBind);
 
-		KeyMapping toggleSnowBind = new KeyMapping("key.lumatime.toggleSnow", InputConstants.Type.KEYSYM,
-				GLFW.GLFW_KEY_UNKNOWN, bindCategory);
+		KeyMapping toggleSnowBind = new KeyMapping("key.lumatime.toggleSnow", InputConstants.Type.KEYBOARD,
+				InputConstants.UNKNOWN.getValue(), bindCategory);
 		KeyMappingHelper.registerKeyMapping(toggleSnowBind);
 
-		KeyMapping toggleThunderBind = new KeyMapping("key.lumatime.toggleThunder", InputConstants.Type.KEYSYM,
-				GLFW.GLFW_KEY_UNKNOWN, bindCategory);
+		KeyMapping toggleThunderBind = new KeyMapping("key.lumatime.toggleThunder", InputConstants.Type.KEYBOARD,
+				InputConstants.UNKNOWN.getValue(), bindCategory);
 		KeyMappingHelper.registerKeyMapping(toggleThunderBind);
 
-		KeyMapping toggleMoonPhaseBind = new KeyMapping("key.lumatime.toggleMoonPhase", InputConstants.Type.KEYSYM,
-				GLFW.GLFW_KEY_UNKNOWN, bindCategory);
+		KeyMapping toggleMoonPhaseBind = new KeyMapping("key.lumatime.toggleMoonPhase", InputConstants.Type.KEYBOARD,
+				InputConstants.UNKNOWN.getValue(), bindCategory);
 		KeyMappingHelper.registerKeyMapping(toggleMoonPhaseBind);
 
-		KeyMapping cycleMoonPhaseBind = new KeyMapping("key.lumatime.cycleMoonPhase", InputConstants.Type.KEYSYM,
-				GLFW.GLFW_KEY_UNKNOWN, bindCategory);
+		KeyMapping cycleMoonPhaseBind = new KeyMapping("key.lumatime.cycleMoonPhase", InputConstants.Type.KEYBOARD,
+				InputConstants.UNKNOWN.getValue(), bindCategory);
 		KeyMappingHelper.registerKeyMapping(cycleMoonPhaseBind);
 
-		KeyMapping sunriseBind = new KeyMapping("key.lumatime.sunrise", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN,
+		KeyMapping sunriseBind = new KeyMapping("key.lumatime.sunrise", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(),
 				bindCategory);
 		KeyMappingHelper.registerKeyMapping(sunriseBind);
 
-		KeyMapping noonBind = new KeyMapping("key.lumatime.noon", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN,
+		KeyMapping noonBind = new KeyMapping("key.lumatime.noon", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(),
 				bindCategory);
 		KeyMappingHelper.registerKeyMapping(noonBind);
 
-		KeyMapping sunsetBind = new KeyMapping("key.lumatime.sunset", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN,
+		KeyMapping sunsetBind = new KeyMapping("key.lumatime.sunset", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(),
 				bindCategory);
 		KeyMappingHelper.registerKeyMapping(sunsetBind);
 
-		KeyMapping midnightBind = new KeyMapping("key.lumatime.midnight", InputConstants.Type.KEYSYM,
-				GLFW.GLFW_KEY_UNKNOWN, bindCategory);
+		KeyMapping midnightBind = new KeyMapping("key.lumatime.midnight", InputConstants.Type.KEYBOARD,
+				InputConstants.UNKNOWN.getValue(), bindCategory);
 		KeyMappingHelper.registerKeyMapping(midnightBind);
 
 		ClientTickEvents.END_CLIENT_TICK.register((client) -> {
