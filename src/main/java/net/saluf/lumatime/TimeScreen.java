@@ -1,19 +1,19 @@
 package net.saluf.lumatime;
 
+import java.util.Locale;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Button.OnPress;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -51,7 +51,7 @@ public class TimeScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
+	public void extractBackground(GuiGraphicsExtractor context) {
 	}
 
 	@Override
@@ -129,14 +129,10 @@ public class TimeScreen extends Screen {
 					timeSlider.setIValue(18000);
 				});
 
-		addRenderableOnly(sunriseButton);
-		addWidget(sunriseButton);
-		addRenderableOnly(noonButton);
-		addWidget(noonButton);
-		addRenderableOnly(sunsetButton);
-		addWidget(sunsetButton);
-		addRenderableOnly(midnightButton);
-		addWidget(midnightButton);
+		addRenderableWidget(sunriseButton);
+		addRenderableWidget(noonButton);
+		addRenderableWidget(sunsetButton);
+		addRenderableWidget(midnightButton);
 
 		timeEnabledButton = new CheckboxButton(LumaTime.timeEnabled,
 				Identifier.fromNamespaceAndPath("lumatime", "textures/gui/checkmark.png"), 16,
@@ -145,10 +141,8 @@ public class TimeScreen extends Screen {
 				Component.empty(), (boolean b) -> {
 					LumaTime.timeEnabled = b;
 				});
-		addRenderableOnly(timeSlider);
-		addWidget(timeSlider);
-		addRenderableOnly(timeEnabledButton);
-		addWidget(timeEnabledButton);
+		addRenderableWidget(timeSlider);
+		addRenderableWidget(timeEnabledButton);
 
 		moonPhaseText = new StringWidget(Component.translatable("lumatime.timeScreen.moonPhase"), font);
 		moonPhaseText.setPosition(timeSlider.getX(), timeSlider.getY() + timeSlider.getHeight());
@@ -171,10 +165,8 @@ public class TimeScreen extends Screen {
 				Component.empty(), (boolean b) -> {
 					LumaTime.moonPhaseEnabled = b;
 				});
-		addRenderableOnly(moonPhaseSlider);
-		addWidget(moonPhaseSlider);
-		addRenderableOnly(moonPhaseEnabledButton);
-		addWidget(moonPhaseEnabledButton);
+		addRenderableWidget(moonPhaseSlider);
+		addRenderableWidget(moonPhaseEnabledButton);
 
 		weatherText = new StringWidget(Component.translatable("lumatime.timeScreen.weather"), font);
 		int weatherX = moonPhaseSlider.getX() + moonPhaseSlider.getWidth() + 72;
@@ -221,48 +213,33 @@ public class TimeScreen extends Screen {
 					LumaTime.weatherEnabled = b;
 				});
 
-		addRenderableOnly(weatherEnabledButton);
-		addWidget(weatherEnabledButton);
-		addRenderableOnly(rainButton);
-		addWidget(rainButton);
-		addRenderableOnly(snowButton);
-		addWidget(snowButton);
-		addRenderableOnly(thunderButton);
-		addWidget(thunderButton);
+		addRenderableWidget(weatherEnabledButton);
+		addRenderableWidget(rainButton);
+		addRenderableWidget(snowButton);
+		addRenderableWidget(thunderButton);
+	}
 
-		addRenderableOnly(new Renderable() {
-			@Override
-			public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-				int clocktex = ((int) (LumaTime.time - 6000) * 62 / 24000);
-				if (clocktex < 0)
-					clocktex += 62;
-				context.blit(RenderPipelines.GUI_TEXTURED,
-						Identifier.parse(String.format("textures/item/clock_%02d.png", clocktex)),
-						timeSlider.getX() + timeSlider.getWidth(), timeSlider.getY(),
-						0, 0,
-						32, 32,
-						16, 16,
-						16, 16);
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor context) {
+		super.extractRenderState(context);
 
-				int col = LumaTime.moonPhase / 4;
-				int row = LumaTime.moonPhase % 4;
+		int clockTexture = ((int) (LumaTime.time - 6000) * 62 / 24000);
+		if (clockTexture < 0)
+			clockTexture += 62;
+		context.blit(GuiPipeline.TEXTURED,
+				Identifier.parse(String.format(Locale.ROOT, "textures/item/clock_%02d.png", clockTexture)),
+				timeSlider.getX() + timeSlider.getWidth(), timeSlider.getY(),
+				0, 0, 32, 32, 16, 16, 16, 16);
 
-				MoonPhase setPhase = null;
-				for (MoonPhase phase : MoonPhase.values()) {
-					if (phase.index() == LumaTime.moonPhase) {
-						setPhase = phase;
-						break;
-					}
-				}
-
-				context.blit(RenderPipelines.GUI_TEXTURED, Identifier.parse("textures/environment/celestial/moon/" + setPhase.getSerializedName() + ".png"),
+		for (MoonPhase phase : MoonPhase.values()) {
+			if (phase.index() == LumaTime.moonPhase) {
+				context.blit(GuiPipeline.TEXTURED,
+						Identifier.parse("textures/environment/celestial/moon/" + phase.getSerializedName() + ".png"),
 						moonPhaseSlider.getX() + moonPhaseSlider.getWidth(), moonPhaseSlider.getY(),
-						32, 32,
-						32, 32,
-						32, 32,
-						32, 32);
+						0, 0, 32, 32, 32, 32);
+				break;
 			}
-		});
+		}
 	}
 
 	public static class SimpleSlider extends AbstractSliderButton {
@@ -326,9 +303,9 @@ public class TimeScreen extends Screen {
 		}
 
 		@Override
-		protected void extractContents(GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
+		protected void extractContents(GuiGraphicsExtractor context) {
 			extractDefaultSprite(context);
-			context.blit(RenderPipelines.GUI_TEXTURED, texture,
+			context.blit(GuiPipeline.TEXTURED, texture,
 					getX() + (getWidth() / 4), getY() + (getHeight() / 4),
 					0, 0,
 					texSize / 2, texSize / 2,
@@ -368,9 +345,9 @@ public class TimeScreen extends Screen {
 		}
 
 		@Override
-		protected void extractContents(GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
+		protected void extractContents(GuiGraphicsExtractor context) {
 			extractDefaultSprite(context);
-			context.blit(RenderPipelines.GUI_TEXTURED, checkTexture,
+			context.blit(GuiPipeline.TEXTURED, checkTexture,
 					getX() + (getWidth() / 4), getY() + (getHeight() / 4),
 					0, 0,
 					getWidth() / 2, getWidth() / 2,
