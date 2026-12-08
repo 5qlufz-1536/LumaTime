@@ -1,4 +1,6 @@
 {
+	"modmenu.descriptionTranslation.lumatime": "クライアント側で時刻と天候を自由にカスタマイズします。",
+
 	"key.category.lumatime.lumatime": "LumaTime",
 	"key.lumatime.menu": "メニューを開閉",
 	"key.lumatime.toggle": "時刻オーバーライド切替",

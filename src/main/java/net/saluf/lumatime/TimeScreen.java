@@ -1,13 +1,13 @@
 package net.saluf.lumatime;
 
+import java.util.EnumMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractSliderButton;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Button.OnPress;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
@@ -18,32 +18,59 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.level.MoonPhase;
-import org.joml.Math;
 
 public class TimeScreen extends Screen {
-	Screen parent;
+	private static final int CLOCK_FRAMES = 64;
+	private static final Identifier[] CLOCK_TEXTURES = createClockTextures();
+	private static final Map<MoonPhase, Identifier> MOON_TEXTURES = createMoonTextures();
+	private static final Identifier CHECKMARK_TEXTURE = Identifier.fromNamespaceAndPath("lumatime", "textures/gui/checkmark.png");
+	private static final Identifier RAIN_TEXTURE = Identifier.fromNamespaceAndPath("lumatime", "textures/gui/rain.png");
+	private static final Identifier SNOW_TEXTURE = Identifier.fromNamespaceAndPath("lumatime", "textures/gui/snow.png");
+	private static final Identifier THUNDER_TEXTURE = Identifier.fromNamespaceAndPath("lumatime", "textures/gui/thunder.png");
 
-	StringWidget timePresetsText;
-	ButtonWithIcon sunriseButton;
-	ButtonWithIcon noonButton;
-	ButtonWithIcon sunsetButton;
-	ButtonWithIcon midnightButton;
+	private static final int CHECKBOX_PADDING = 4;
+	private static final int SCREEN_MARGIN = 8;
+	private static final int RIGHT_COLUMN_OFFSET = 72;
+	private static final int RIGHT_COLUMN_WIDTH = 128;
+	private static final int LEFT_CHECKBOX_OVERHANG = 32 - CHECKBOX_PADDING;
 
-	StringWidget timeText;
-	SimpleSlider timeSlider;
-	CheckboxButton timeEnabledButton;
+	private final Screen parent;
 
-	StringWidget moonPhaseText;
-	SimpleSlider moonPhaseSlider;
-	CheckboxButton moonPhaseEnabledButton;
+	private StringWidget timePresetsText;
+	private ButtonWithIcon sunriseButton;
+	private ButtonWithIcon noonButton;
+	private ButtonWithIcon sunsetButton;
+	private ButtonWithIcon midnightButton;
 
-	StringWidget weatherText;
-	CheckboxButton weatherEnabledButton;
-	CheckboxButton rainButton;
-	CheckboxButton snowButton;
-	CheckboxButton thunderButton;
+	private StringWidget timeText;
+	private SimpleSlider timeSlider;
+	private CheckboxButton timeEnabledButton;
 
-	static final int CheckboxPadding = 4;
+	private StringWidget moonPhaseText;
+	private SimpleSlider moonPhaseSlider;
+	private CheckboxButton moonPhaseEnabledButton;
+
+	private StringWidget weatherText;
+	private CheckboxButton weatherEnabledButton;
+	private CheckboxButton rainButton;
+	private CheckboxButton snowButton;
+	private CheckboxButton thunderButton;
+
+	private static Identifier[] createClockTextures() {
+		Identifier[] textures = new Identifier[CLOCK_FRAMES];
+		for (int i = 0; i < CLOCK_FRAMES; i++) {
+			textures[i] = Identifier.parse(String.format(Locale.ROOT, "textures/item/clock_%02d.png", i));
+		}
+		return textures;
+	}
+
+	private static Map<MoonPhase, Identifier> createMoonTextures() {
+		EnumMap<MoonPhase, Identifier> textures = new EnumMap<>(MoonPhase.class);
+		for (MoonPhase phase : MoonPhase.values()) {
+			textures.put(phase, Identifier.parse("textures/environment/celestial/moon/" + phase.getSerializedName() + ".png"));
+		}
+		return textures;
+	}
 
 	public TimeScreen(Screen parent) {
 		super(Component.empty());
@@ -83,50 +110,64 @@ public class TimeScreen extends Screen {
 
 	@Override
 	protected void init() {
-		timeSlider = new SimpleSlider(0, 24000);
+		int maxSliderWidth = Math.max(60, width - (SCREEN_MARGIN * 2) - LEFT_CHECKBOX_OVERHANG - RIGHT_COLUMN_OFFSET - RIGHT_COLUMN_WIDTH);
+		int sliderWidth = Math.clamp(width / 4, 60, maxSliderWidth);
+		int sliderX = (width - sliderWidth) / 2;
+		int maxSliderX = width - SCREEN_MARGIN - sliderWidth - RIGHT_COLUMN_OFFSET - RIGHT_COLUMN_WIDTH;
+		if (sliderX > maxSliderX) {
+			sliderX = Math.max(SCREEN_MARGIN + LEFT_CHECKBOX_OVERHANG, maxSliderX);
+		}
+		int sliderY = Math.max(font.lineHeight + 4, height - 96);
+
+		timeSlider = new SimpleSlider(0, LumaTime.MAX_TIME);
 		timeSlider.setIValue(LumaTime.time);
-		timeSlider.onValue = (Long l) -> {
+		timeSlider.onValue = l -> {
 			LumaTime.time = l;
+			LumaTime.markConfigDirty();
 		};
-		timeSlider.setWidth(width / 4);
+		timeSlider.setWidth(sliderWidth);
 		timeSlider.setHeight(32);
-		timeSlider.setPosition((width / 2) - (timeSlider.getWidth() / 2), java.lang.Math.max(60, height - 96));
+		timeSlider.setPosition(sliderX, sliderY);
 
 		timeText = new StringWidget(Component.translatable("lumatime.timeScreen.time"), font);
 		timeText.setPosition(timeSlider.getX(), timeSlider.getY() - font.lineHeight);
 		addRenderableWidget(timeText);
 
 		timePresetsText = new StringWidget(Component.translatable("lumatime.timeScreen.timePresets"), font);
-		timePresetsText.setPosition(timeSlider.getX() + timeSlider.getWidth() + 72, timeText.getY());
+		timePresetsText.setPosition(timeSlider.getX() + timeSlider.getWidth() + RIGHT_COLUMN_OFFSET, timeText.getY());
 		addRenderableWidget(timePresetsText);
 
-		sunriseButton = new ButtonWithIcon(Identifier.parse("textures/item/clock_48.png"), 32,
+		sunriseButton = new ButtonWithIcon(CLOCK_TEXTURES[48], 16,
 				timePresetsText.getX(), timeSlider.getY(),
 				32, 32,
-				Component.empty(), (Button b) -> {
-					LumaTime.time = 0;
-					timeSlider.setIValue(0);
+				Component.translatable("key.lumatime.sunrise"), () -> {
+					LumaTime.time = 0L;
+					timeSlider.setIValue(0L);
+					LumaTime.markConfigDirty();
 				});
-		noonButton = new ButtonWithIcon(Identifier.parse("textures/item/clock_00.png"), 32,
+		noonButton = new ButtonWithIcon(CLOCK_TEXTURES[0], 16,
 				sunriseButton.getX() + 32, sunriseButton.getY(),
 				32, 32,
-				Component.empty(), (Button b) -> {
-					LumaTime.time = 6000;
-					timeSlider.setIValue(6000);
+				Component.translatable("key.lumatime.noon"), () -> {
+					LumaTime.time = 6000L;
+					timeSlider.setIValue(6000L);
+					LumaTime.markConfigDirty();
 				});
-		sunsetButton = new ButtonWithIcon(Identifier.parse("textures/item/clock_15.png"), 32,
+		sunsetButton = new ButtonWithIcon(CLOCK_TEXTURES[16], 16,
 				noonButton.getX() + 32, noonButton.getY(),
 				32, 32,
-				Component.empty(), (Button b) -> {
-					LumaTime.time = 12000;
-					timeSlider.setIValue(12000);
+				Component.translatable("key.lumatime.sunset"), () -> {
+					LumaTime.time = 12000L;
+					timeSlider.setIValue(12000L);
+					LumaTime.markConfigDirty();
 				});
-		midnightButton = new ButtonWithIcon(Identifier.parse("textures/item/clock_32.png"), 32,
+		midnightButton = new ButtonWithIcon(CLOCK_TEXTURES[32], 16,
 				sunsetButton.getX() + 32, sunsetButton.getY(),
 				32, 32,
-				Component.empty(), (Button b) -> {
-					LumaTime.time = 18000;
-					timeSlider.setIValue(18000);
+				Component.translatable("key.lumatime.midnight"), () -> {
+					LumaTime.time = 18000L;
+					timeSlider.setIValue(18000L);
+					LumaTime.markConfigDirty();
 				});
 
 		addRenderableWidget(sunriseButton);
@@ -135,11 +176,12 @@ public class TimeScreen extends Screen {
 		addRenderableWidget(midnightButton);
 
 		timeEnabledButton = new CheckboxButton(LumaTime.timeEnabled,
-				Identifier.fromNamespaceAndPath("lumatime", "textures/gui/checkmark.png"), 16,
-				timeSlider.getX() - 32 + CheckboxPadding, timeSlider.getY() + CheckboxPadding,
-				32 - (CheckboxPadding * 2), 32 - (CheckboxPadding * 2),
-				Component.empty(), (boolean b) -> {
+				CHECKMARK_TEXTURE, 16,
+				timeSlider.getX() - 32 + CHECKBOX_PADDING, timeSlider.getY() + CHECKBOX_PADDING,
+				32 - (CHECKBOX_PADDING * 2), 32 - (CHECKBOX_PADDING * 2),
+				Component.translatable("key.lumatime.toggle"), b -> {
 					LumaTime.timeEnabled = b;
+					LumaTime.markConfigDirty();
 				});
 		addRenderableWidget(timeSlider);
 		addRenderableWidget(timeEnabledButton);
@@ -148,69 +190,74 @@ public class TimeScreen extends Screen {
 		moonPhaseText.setPosition(timeSlider.getX(), timeSlider.getY() + timeSlider.getHeight());
 		addRenderableWidget(moonPhaseText);
 
-		moonPhaseSlider = new SimpleSlider(0, 7);
+		moonPhaseSlider = new SimpleSlider(0, MoonPhase.COUNT - 1);
 		moonPhaseSlider.setIValue(LumaTime.moonPhase);
-		moonPhaseSlider.onValue = (Long i) -> {
-			long j = i;
-			LumaTime.moonPhase = (int) j;
+		moonPhaseSlider.onValue = i -> {
+			LumaTime.moonPhase = i.intValue();
+			LumaTime.markConfigDirty();
 		};
 		moonPhaseSlider.setWidth(timeSlider.getWidth());
 		moonPhaseSlider.setHeight(timeSlider.getHeight());
 		moonPhaseSlider.setPosition(moonPhaseText.getX(), moonPhaseText.getY() + moonPhaseText.getHeight());
 
 		moonPhaseEnabledButton = new CheckboxButton(LumaTime.moonPhaseEnabled,
-				Identifier.fromNamespaceAndPath("lumatime", "textures/gui/checkmark.png"), 16,
-				moonPhaseSlider.getX() - 32 + CheckboxPadding, moonPhaseSlider.getY() + CheckboxPadding,
-				32 - (CheckboxPadding * 2), 32 - (CheckboxPadding * 2),
-				Component.empty(), (boolean b) -> {
+				CHECKMARK_TEXTURE, 16,
+				moonPhaseSlider.getX() - 32 + CHECKBOX_PADDING, moonPhaseSlider.getY() + CHECKBOX_PADDING,
+				32 - (CHECKBOX_PADDING * 2), 32 - (CHECKBOX_PADDING * 2),
+				Component.translatable("key.lumatime.toggleMoonPhase"), b -> {
 					LumaTime.moonPhaseEnabled = b;
+					LumaTime.markConfigDirty();
 				});
 		addRenderableWidget(moonPhaseSlider);
 		addRenderableWidget(moonPhaseEnabledButton);
 
 		weatherText = new StringWidget(Component.translatable("lumatime.timeScreen.weather"), font);
-		int weatherX = moonPhaseSlider.getX() + moonPhaseSlider.getWidth() + 72;
+		int weatherX = moonPhaseSlider.getX() + moonPhaseSlider.getWidth() + RIGHT_COLUMN_OFFSET;
 		weatherText.setPosition(weatherX, moonPhaseText.getY());
 		addRenderableWidget(weatherText);
 
 		rainButton = new CheckboxButton(LumaTime.rain,
-				Identifier.fromNamespaceAndPath("lumatime", "textures/gui/rain.png"), 8,
+				RAIN_TEXTURE, 16,
 				weatherText.getX(), moonPhaseSlider.getY(),
 				32, 32,
-				Component.empty(), (boolean b) -> {
+				Component.translatable("key.lumatime.toggleRain"), b -> {
 					LumaTime.rain = b;
 					if (b) {
 						LumaTime.snow = false;
 						snowButton.checked = false;
 					}
+					LumaTime.markConfigDirty();
 				});
 
 		snowButton = new CheckboxButton(LumaTime.snow,
-				Identifier.fromNamespaceAndPath("lumatime", "textures/gui/snow.png"), 16,
+				SNOW_TEXTURE, 32,
 				rainButton.getX() + 32, rainButton.getY(),
 				32, 32,
-				Component.empty(), (boolean b) -> {
+				Component.translatable("key.lumatime.toggleSnow"), b -> {
 					LumaTime.snow = b;
 					if (b) {
 						LumaTime.rain = false;
 						rainButton.checked = false;
 					}
+					LumaTime.markConfigDirty();
 				});
 
 		thunderButton = new CheckboxButton(LumaTime.thunder,
-				Identifier.fromNamespaceAndPath("lumatime", "textures/gui/thunder.png"), 8,
+				THUNDER_TEXTURE, 16,
 				snowButton.getX() + 32, snowButton.getY(),
 				32, 32,
-				Component.empty(), (boolean b) -> {
+				Component.translatable("key.lumatime.toggleThunder"), b -> {
 					LumaTime.thunder = b;
+					LumaTime.markConfigDirty();
 				});
 
 		weatherEnabledButton = new CheckboxButton(LumaTime.weatherEnabled,
-				Identifier.fromNamespaceAndPath("lumatime", "textures/gui/checkmark.png"), 16,
-				rainButton.getX() - 32 + CheckboxPadding, rainButton.getY() + CheckboxPadding,
-				32 - (CheckboxPadding * 2), 32 - (CheckboxPadding * 2),
-				Component.empty(), (boolean b) -> {
+				CHECKMARK_TEXTURE, 16,
+				rainButton.getX() - 32 + CHECKBOX_PADDING, rainButton.getY() + CHECKBOX_PADDING,
+				32 - (CHECKBOX_PADDING * 2), 32 - (CHECKBOX_PADDING * 2),
+				Component.translatable("key.lumatime.toggleWeather"), b -> {
 					LumaTime.weatherEnabled = b;
+					LumaTime.markConfigDirty();
 				});
 
 		addRenderableWidget(weatherEnabledButton);
@@ -223,28 +270,25 @@ public class TimeScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor context) {
 		super.extractRenderState(context);
 
-		int clockTexture = ((int) (LumaTime.time - 6000) * 62 / 24000);
-		if (clockTexture < 0)
-			clockTexture += 62;
+		int clockTexture = (int) (Math.floorMod(LumaTime.time - 6000L, LumaTime.MAX_TIME) * CLOCK_FRAMES / LumaTime.MAX_TIME);
 		context.blit(GuiPipeline.TEXTURED,
-				Identifier.parse(String.format(Locale.ROOT, "textures/item/clock_%02d.png", clockTexture)),
+				CLOCK_TEXTURES[clockTexture],
 				timeSlider.getX() + timeSlider.getWidth(), timeSlider.getY(),
 				0, 0, 32, 32, 16, 16, 16, 16);
 
-		for (MoonPhase phase : MoonPhase.values()) {
-			if (phase.index() == LumaTime.moonPhase) {
-				context.blit(GuiPipeline.TEXTURED,
-						Identifier.parse("textures/environment/celestial/moon/" + phase.getSerializedName() + ".png"),
-						moonPhaseSlider.getX() + moonPhaseSlider.getWidth(), moonPhaseSlider.getY(),
-						0, 0, 32, 32, 32, 32);
-				break;
-			}
+		Identifier moonTexture = MOON_TEXTURES.get(LumaTime.getMoonPhase());
+		if (moonTexture != null) {
+			context.blit(GuiPipeline.TEXTURED,
+					moonTexture,
+					moonPhaseSlider.getX() + moonPhaseSlider.getWidth(), moonPhaseSlider.getY(),
+					0, 0, 32, 32, 32, 32);
 		}
 	}
 
 	public static class SimpleSlider extends AbstractSliderButton {
-		long min, max;
-		long iValue;
+		private final long min;
+		private final long max;
+		private long iValue;
 		public Consumer<Long> onValue;
 
 		public SimpleSlider(long min, long max) {
@@ -255,31 +299,38 @@ public class TimeScreen extends Screen {
 		}
 
 		public void setIValue(long v) {
-			iValue = v;
-			setValue((v - min) / (double) (max - min));
+			long clamped = Math.clamp(v, min, max);
+			iValue = clamped;
+			value = (clamped - min) / (double) (max - min);
+			updateMessage();
 		}
 
 		@Override
 		public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-			if (!isMouseOver(mouseX, mouseY) || verticalAmount == 0)
+			if (!isMouseOver(mouseX, mouseY) || verticalAmount == 0) {
 				return false;
+			}
 
 			long step = 1;
-			long nextValue = iValue + (verticalAmount > 0 ? step : -step);
-			setIValue(java.lang.Math.max(min, java.lang.Math.min(max, nextValue)));
-			if (onValue != null)
-				onValue.accept(iValue);
+			long nextValue = Math.clamp(iValue + (verticalAmount > 0 ? step : -step), min, max);
+			if (nextValue != iValue) {
+				setIValue(nextValue);
+				if (onValue != null) {
+					onValue.accept(iValue);
+				}
+			}
 			return true;
 		}
 
 		@Override
 		protected void applyValue() {
-			iValue = (long) Math.round(value * (max - min)) + min;
-			setIValue(iValue);
-
+			long nextValue = Math.clamp(Math.round(value * (max - min)) + min, min, max);
+			iValue = nextValue;
+			value = (nextValue - min) / (double) (max - min);
 			updateMessage();
-			if (onValue != null)
+			if (onValue != null) {
 				onValue.accept(iValue);
+			}
 		}
 
 		@Override
@@ -289,15 +340,14 @@ public class TimeScreen extends Screen {
 	}
 
 	public static class ButtonWithIcon extends AbstractButton {
-		Identifier texture;
-		int texSize;
-		OnPress onPressAction;
+		private final Identifier texture;
+		private final int texSize;
+		private final Runnable onPressAction;
 
 		protected ButtonWithIcon(Identifier texture, int texSize, int x, int y, int width, int height, Component message,
-				OnPress onPress) {
+				Runnable onPress) {
 			super(x, y, width, height, message);
-
-			onPressAction = onPress;
+			this.onPressAction = onPress;
 			this.texSize = texSize;
 			this.texture = texture;
 		}
@@ -308,27 +358,27 @@ public class TimeScreen extends Screen {
 			context.blit(GuiPipeline.TEXTURED, texture,
 					getX() + (getWidth() / 4), getY() + (getHeight() / 4),
 					0, 0,
-					texSize / 2, texSize / 2,
+					getWidth() / 2, getHeight() / 2,
 					texSize, texSize,
 					texSize, texSize);
 		}
 
 		@Override
 		public void onPress(InputWithModifiers input) {
-			onPressAction.onPress(null);
+			onPressAction.run();
 		}
 
 		@Override
 		protected void updateWidgetNarration(NarrationElementOutput builder) {
+			defaultButtonNarrationText(builder);
 		}
 	}
 
 	public static class CheckboxButton extends AbstractButton {
-		private static final Identifier TEXTURE = Identifier.parse("widget/checkbox");
-		Identifier checkTexture;
-		int texSize;
+		private final Identifier checkTexture;
+		private final int texSize;
 		public boolean checked;
-		Action onPressAction;
+		private final Action onPressAction;
 
 		public interface Action {
 			void onPress(boolean checked);
@@ -337,8 +387,7 @@ public class TimeScreen extends Screen {
 		protected CheckboxButton(boolean checked, Identifier checkTexture, int texSize, int x, int y, int width,
 				int height, Component message, Action onPress) {
 			super(x, y, width, height, message);
-			onPressAction = onPress;
-
+			this.onPressAction = onPress;
 			this.checkTexture = checkTexture;
 			this.texSize = texSize;
 			this.checked = checked;
@@ -350,7 +399,7 @@ public class TimeScreen extends Screen {
 			context.blit(GuiPipeline.TEXTURED, checkTexture,
 					getX() + (getWidth() / 4), getY() + (getHeight() / 4),
 					0, 0,
-					getWidth() / 2, getWidth() / 2,
+					getWidth() / 2, getHeight() / 2,
 					texSize, texSize,
 					texSize, texSize, ARGB.white(checked ? 1.0f : 0.1f));
 		}
@@ -363,12 +412,13 @@ public class TimeScreen extends Screen {
 
 		@Override
 		protected void updateWidgetNarration(NarrationElementOutput builder) {
+			defaultButtonNarrationText(builder);
 		}
 	}
 
 	@Override
 	public void onClose() {
-		LumaTime.saveConfig();
+		LumaTime.saveConfigIfDirty();
 		minecraft.gui.setScreen(parent);
 	}
 }
